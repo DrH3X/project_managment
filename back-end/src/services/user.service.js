@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const userRepository = require('../repositories/user.repository');
+const taskRepository = require('../repositories/task.repository');
 const ApiError = require('../utils/ApiError');
 const { serializeUser } = require('../utils/serializers');
 
@@ -69,8 +70,17 @@ const userService = {
     if (!user) {
       throw new ApiError(404, 'USER_NOT_FOUND', 'Utilisateur introuvable', []);
     }
-    // NOTE (sprint 2) : un employé ne pourra pas être supprimé s'il possède
-    // encore des tâches en cours (règle EMPLOYEE_HAS_ACTIVE_TASKS).
+    // Règle métier (sprint 2) : un employé ne peut pas être supprimé s'il possède
+    // encore des tâches actives (non terminées) -> 409 EMPLOYEE_HAS_ACTIVE_TASKS.
+    const activeCount = await taskRepository.countActiveByEmployee(id);
+    if (activeCount > 0) {
+      throw new ApiError(
+        409,
+        'EMPLOYEE_HAS_ACTIVE_TASKS',
+        "Impossible de supprimer un employé possédant encore des tâches en cours",
+        []
+      );
+    }
     await userRepository.findByIdAndDelete(id);
   },
 };

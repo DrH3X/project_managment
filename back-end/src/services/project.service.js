@@ -1,4 +1,5 @@
 const projectRepository = require('../repositories/project.repository');
+const taskRepository = require('../repositories/task.repository');
 const ApiError = require('../utils/ApiError');
 
 function serializeProject(p) {
@@ -67,9 +68,11 @@ const projectService = {
     } else if (user.role === 'CHEF_PROJET') {
       projects = await projectRepository.findAll({ chefProjet: user.id });
     } else {
-      // EMPLOYE : projets auxquels il participe (via tâches).
-      // Complété au sprint 2 : liste vide tant que les tâches n'existent pas.
-      projects = [];
+      // EMPLOYE : projets auxquels il participe (via les tâches qui lui sont assignées).
+      const projectIds = await taskRepository.findProjectIdsByEmployee(user.id);
+      projects = projectIds.length
+        ? await projectRepository.findAll({ _id: { $in: projectIds } })
+        : [];
     }
     return projects.map(serializeProject);
   },
@@ -79,7 +82,7 @@ const projectService = {
     if (!project) {
       throw new ApiError(404, 'PROJECT_NOT_FOUND', 'Projet introuvable', []);
     }
-    this._checkVisibility(user, project);
+    await this._checkVisibility(user, project);
     return serializeProject(project);
   },
 
@@ -132,8 +135,19 @@ const projectService = {
       throw new ApiError(404, 'PROJECT_NOT_FOUND', 'Projet introuvable', []);
     }
     this._checkOwner(user, project);
-    // NOTE (sprint 2) : blocage de suppression si le projet possède des tâches
-    // (409 PROJECT_HAS_TASKS).
+
+    // Règle métier (sprint 2) : un projet ne peut pas être supprimé s'il possède
+    // encore des tâches (409 PROJECT_HAS_TASKS).
+    const taskCount = await taskRepository.countByProject(project._id);
+    if (taskCount > 0) {
+      throw new ApiError(
+        409,
+        'PROJECT_HAS_TASKS',
+        'Impossible de supprimer un projet possédant des tâches',
+        []
+      );
+    }
+
     await projectRepository.findByIdAndDelete(id);
   },
 
@@ -141,9 +155,9 @@ const projectService = {
    * Visibilité en consultation :
    * - ADMIN : tous les projets.
    * - CHEF_PROJET : ses projets seulement.
-   * - EMPLOYE : projets auxquels il participe (via tâches, sprint 2).
+   * - EMPLOYE : projets auxquels il participe (au moins une tâche assignée).
    */
-  _checkVisibility(user, project) {
+  async _checkVisibility(user, project) {
     if (user.role === 'ADMIN') return;
     if (user.role === 'CHEF_PROJET') {
       if (String(project.chefProjet) !== String(user.id)) {
@@ -151,8 +165,11 @@ const projectService = {
       }
       return;
     }
-    // EMPLOYE : aucune visibilité au sprint 1 (complété au sprint 2).
-    throw new ApiError(403, 'FORBIDDEN', 'Accès non autorisé à ce projet', []);
+    // EMPLOYE : participe s'il a au moins une tâche dans ce projet.
+    const has = await taskRepository.hasTaskInProject(user.id, project._id);
+    if (!has) {
+      throw new ApiError(403, 'FORBIDDEN', 'Accès non autorisé à ce projet', []);
+    }
   },
 
   /**

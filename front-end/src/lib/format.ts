@@ -1,4 +1,4 @@
-import type { ProjectStatus, Role } from "@/types";
+import type { ProjectStatus, Role, TaskPriorite, TaskStatut } from "@/types";
 
 /** Libellés français des rôles. */
 export const ROLE_LABELS: Record<Role, string> = {
@@ -17,6 +17,30 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
 /** Renvoie le libellé français d'un statut de projet. */
 export function projectStatusLabel(status: ProjectStatus): string {
   return PROJECT_STATUS_LABELS[status] ?? status;
+}
+
+/** Libellés français des statuts de tâche. */
+export const TASK_STATUS_LABELS: Record<TaskStatut, string> = {
+  NON_COMMENCEE: "Non commencée",
+  EN_COURS: "En cours",
+  TERMINEE: "Terminée",
+};
+
+/** Renvoie le libellé français d'un statut de tâche. */
+export function taskStatusLabel(status: TaskStatut): string {
+  return TASK_STATUS_LABELS[status] ?? status;
+}
+
+/** Libellés français des priorités de tâche. */
+export const TASK_PRIORITY_LABELS: Record<TaskPriorite, string> = {
+  FAIBLE: "Faible",
+  MOYENNE: "Moyenne",
+  HAUTE: "Haute",
+};
+
+/** Renvoie le libellé français d'une priorité de tâche. */
+export function taskPriorityLabel(priority: TaskPriorite): string {
+  return TASK_PRIORITY_LABELS[priority] ?? priority;
 }
 
 /** Renvoie le libellé français d'un rôle. */

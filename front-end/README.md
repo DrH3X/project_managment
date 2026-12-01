@@ -117,6 +117,15 @@ npm run build
 | Détail d'un projet | `/projects/:id` | tous (visibilité par rôle) | Toutes les informations du projet (description, dates, statut, chef de projet, dates de création/maj). Boutons modifier/supprimer pour le propriétaire. |
 | Modification de projet | `/projects/:id/edit` | CHEF_PROJET propriétaire | Formulaire pré-rempli, validation des dates, erreur `PROJECT_NAME_TAKEN`. |
 
+### Sprint 2 — Gestion des tâches et règles d'affectation
+
+| Écran | Route | Rôles | Description |
+|-------|-------|-------|-------------|
+| Liste des tâches (dans le détail projet) | `/projects/:id` | tous (visibilité par rôle) | Tableau des tâches (titre, statut, priorité, date limite, employé). Chef propriétaire : créer/modifier/supprimer + Selects inline (statut, priorité, affectation). Employé : ses tâches assignées, statut seulement. Admin : lecture seule. |
+| Création de tâche | `/projects/:id/tasks/new` | CHEF_PROJET propriétaire | Formulaire (titre, description, priorité, date limite limitée aux dates du projet). Erreur `DEADLINE_OUT_OF_PROJECT` sous le champ. |
+| Modification de tâche | `/projects/:id/tasks/:taskId/edit` | CHEF_PROJET propriétaire | Formulaire pré-rempli (titre, description, priorité, date limite). Le statut et l'affectation se gèrent depuis la liste. |
+| Mes tâches | `/my-tasks` | EMPLOYE | Liste des tâches assignées avec le nom du projet. Seul le statut est modifiable (Select inline). |
+
 ## Fonctionnalités clés
 
 - **Authentification JWT** : jeton dans `localStorage`, ajouté par intercepteur
@@ -139,6 +148,17 @@ npm run build
   - Suppression avec confirmation, réservée au chef de projet propriétaire.
   - ADMIN et EMPLOYE consultent seulement : aucun bouton de création,
     modification ni suppression.
+- **Gestion des tâches** (Sprint 2) :
+  - Une tâche appartient à un projet (fixé par la page) ; sa date limite doit
+    être comprise dans les dates du projet (`DEADLINE_OUT_OF_PROJECT`).
+  - Le chef de projet propriétaire crée, modifie et supprime les tâches, affecte
+    ou retire un employé, change le statut et la priorité (Selects inline).
+  - L'employé ne voit que ses tâches assignées et ne peut changer que le statut.
+  - L'administrateur consulte les tâches en lecture seule.
+  - La suppression d'un projet possédant des tâches est refusée
+    (`PROJECT_HAS_TASKS`). La suppression d'un employé ayant des tâches actives
+    est refusée (`EMPLOYEE_HAS_ACTIVE_TASKS`).
+  - Page « Mes tâches » pour l'employé avec le nom du projet.
 - **États gérés** sur chaque écran : chargement (squelettes), liste vide, erreur
   (avec bouton de réessai).
 - **Notifications** (toaster) : succès et erreurs.
@@ -156,19 +176,25 @@ src/
 │       ├── dashboard/
 │       ├── users/                              # Sprint 0 (ADMIN)
 │       ├── employees/                          # Sprint 0 (ADMIN)
-│       └── projects/                           # Sprint 1
+│       ├── my-tasks/                           # Sprint 2 (EMPLOYE)
+│       └── projects/                           # Sprint 1 + 2
 │           ├── page.tsx                        # Liste
-│           ├── new/page.tsx                    # Création
+│           ├── new/page.tsx                    # Création projet
 │           └── [id]/
-│               ├── page.tsx                    # Détail
-│               └── edit/page.tsx              # Modification
+│               ├── page.tsx                    # Détail + liste tâches
+│               ├── edit/page.tsx              # Modification projet
+│               └── tasks/
+│                   ├── new/page.tsx           # Création tâche
+│                   └── [taskId]/edit/page.tsx # Modification tâche
 ├── api/
 │   ├── client.ts, auth.ts, users.ts, employees.ts   # Sprint 0
-│   └── projects.ts                                   # Sprint 1
+│   ├── projects.ts                                   # Sprint 1
+│   └── tasks.ts                                      # Sprint 2
 ├── components/
 │   ├── AuthGuard, AppHeader, RoleBadge, EmptyState, ErrorState
-│   ├── ProjectStatusBadge.tsx                 # Sprint 1
-│   └── ui/                                     # shadcn/ui
+│   ├── ProjectStatusBadge, ProjectTaskList           # Sprint 1 + 2
+│   ├── TaskStatusBadge, TaskPriorityBadge            # Sprint 2
+│   └── ui/                                            # shadcn/ui
 ├── context/AuthContext.tsx
 ├── lib/format.ts                               # Libellés, dates, erreurs
 ├── types/index.ts                              # User, Project, ApiError…
@@ -207,7 +233,29 @@ src/
 15. **Connexion employé** → « Projets » → liste vide (aucun projet, aucun
     bouton de création).
 
+### Sprint 2 — Gestion des tâches et règles d'affectation
+16. **Connexion chef** → cliquer sur « Projet Alpha » → la section « Tâches du
+    projet » affiche 2 tâches (Analyse des besoins, Conception de la base).
+17. Cliquer « Créer une tâche » → remplir (titre, description, priorité, date
+    limite dans les bornes du projet) → valider → la tâche apparaît dans la
+    liste, non affectée, statut « Non commencée ».
+18. Tenter une date limite hors des dates du projet → erreur sous le champ.
+19. Changer le statut d'une tâche via le Select inline → toast de confirmation.
+20. Changer la priorité d'une tâche via le Select inline.
+21. Affecter un employé via le Select inline « Employé » → le nom s'affiche.
+22. Modifier une tâche (icône crayon) → formulaire pré-rempli → enregistrer.
+23. Supprimer une tâche (icône corbeille → confirmation) → elle disparaît.
+24. Tenter de supprimer le projet Alpha (qui a des tâches) → erreur
+    « Ce projet possède encore des tâches ».
+25. **Connexion employé** → « Mes tâches » → voit sa tâche assignée avec le nom
+    du projet. Changer le statut via le Select → toast de confirmation. Aucun
+    autre bouton (pas de modifier/supprimer/affecter/priorité).
+26. **Connexion admin** → « Projets » → Projet Alpha → voit les tâches en badges
+    (pas de Select, pas de bouton créer/modifier/supprimer).
+27. **Connexion admin** → tenter de supprimer un employé ayant des tâches
+    actives → erreur « Cet employé possède encore des tâches non terminées ».
+
 ## Points bloquants
 
-Aucun point bloquant. Les contrats d'API Sprint 0 et Sprint 1 sont complets et
-tous les endpoints sont implémentés côté front-end.
+Aucun point bloquant. Les contrats d'API Sprint 0, Sprint 1 et Sprint 2 sont
+complets et tous les endpoints sont implémentés côté front-end.

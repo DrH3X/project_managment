@@ -14,6 +14,7 @@ import {
   Users,
   UserCheck,
   FolderKanban,
+  ListChecks,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -149,6 +150,15 @@ export function AppNav({
       icon: <FolderKanban className="h-4 w-4" aria-hidden="true" />,
     },
   ];
+
+  // Sprint 2 : « Mes tâches » pour l'employé.
+  if (user.role === "EMPLOYE") {
+    items.push({
+      href: "/my-tasks",
+      label: "Mes tâches",
+      icon: <ListChecks className="h-4 w-4" aria-hidden="true" />,
+    });
+  }
 
   if (user.role === "ADMIN") {
     items.push(

@@ -121,7 +121,9 @@ function UsersContent() {
       const desc =
         e.code === "CANNOT_DELETE_SELF"
           ? "Vous ne pouvez pas supprimer votre propre compte."
-          : e.message;
+          : e.code === "EMPLOYEE_HAS_ACTIVE_TASKS"
+            ? "Cet employé possède encore des tâches non terminées et ne peut pas être supprimé."
+            : e.message;
       toast({
         title: "Suppression impossible",
         description: desc,

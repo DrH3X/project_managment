@@ -121,18 +121,27 @@ export default function DashboardPage() {
       </div>
 
       {user.role === "EMPLOYE" ? (
-        <Card className="border-dashed">
+        <Card className="transition-shadow hover:shadow-md">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <ListChecks className="h-5 w-5 text-sky-600" aria-hidden="true" />
-              Mes tâches
-            </CardTitle>
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+                <ListChecks className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <CardTitle className="text-base">Mes tâches</CardTitle>
+                <CardDescription className="text-xs">
+                  Consulter vos tâches assignées et mettre à jour leur statut
+                </CardDescription>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
-              La consultation de vos tâches affectées sera disponible dès le
-              prochain sprint.
-            </p>
+            <Link
+              href="/my-tasks"
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              Accéder à mes tâches →
+            </Link>
           </CardContent>
         </Card>
       ) : null}

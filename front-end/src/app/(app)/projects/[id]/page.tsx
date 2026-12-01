@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProjectStatusBadge } from "@/components/ProjectStatusBadge";
+import { ProjectTaskList } from "@/components/ProjectTaskList";
 import { ErrorState } from "@/components/ErrorState";
 import {
   AlertDialog,
@@ -84,9 +85,13 @@ export default function ProjectDetailPage() {
       router.push("/projects");
     } catch (err) {
       const e = err as ApiError;
+      const desc =
+        e.code === "PROJECT_HAS_TASKS"
+          ? "Ce projet possède encore des tâches et ne peut pas être supprimé. Supprimez d'abord ses tâches."
+          : e.message;
       toast({
         title: "Suppression impossible",
-        description: e.message,
+        description: desc,
         variant: "destructive",
       });
       setDeleting(false);
@@ -244,6 +249,11 @@ export default function ProjectDetailPage() {
           </dl>
         </CardContent>
       </Card>
+
+      {/* Sprint 2 : liste des tâches du projet. */}
+      {user ? (
+        <ProjectTaskList project={project} user={user} />
+      ) : null}
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>

@@ -128,3 +128,67 @@ export interface UpdateProjectPayload {
   dateDebut?: string;
   dateFin?: string;
 }
+
+// --- Tâche (Sprint 2) ------------------------------------------------------
+
+/** Statuts possibles d'une tâche. */
+export type TaskStatut = "NON_COMMENCEE" | "EN_COURS" | "TERMINEE";
+
+/** Priorités possibles d'une tâche. */
+export type TaskPriorite = "FAIBLE" | "MOYENNE" | "HAUTE";
+
+/** Objet Tâche tel que renvoyé par l'API. */
+export interface Task {
+  id: string;
+  titre: string;
+  description: string;
+  statut: TaskStatut;
+  priorite: TaskPriorite;
+  dateLimite: string;
+  projet: string;
+  employe: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Réponse de GET /api/projects/:projectId/tasks et GET /api/tasks/mine. */
+export interface TaskListResponse {
+  data: Task[];
+}
+
+/** Réponse de GET /api/tasks/:id, POST, PUT, PATCH. */
+export interface TaskResponse {
+  task: Task;
+}
+
+/** Corps de POST /api/projects/:projectId/tasks. */
+export interface CreateTaskPayload {
+  titre: string;
+  description?: string;
+  priorite?: TaskPriorite;
+  dateLimite: string;
+}
+
+/** Corps de PUT /api/tasks/:id (au moins un champ). */
+export interface UpdateTaskPayload {
+  titre?: string;
+  description?: string;
+  priorite?: TaskPriorite;
+  dateLimite?: string;
+}
+
+/** Corps de PATCH /api/tasks/:id/assign. */
+export interface AssignTaskPayload {
+  employeId: string | null;
+}
+
+/** Corps de PATCH /api/tasks/:id/status. */
+export interface UpdateTaskStatusPayload {
+  statut: TaskStatut;
+}
+
+/** Corps de PATCH /api/tasks/:id/priority. */
+export interface UpdateTaskPriorityPayload {
+  priorite: TaskPriorite;
+}
+

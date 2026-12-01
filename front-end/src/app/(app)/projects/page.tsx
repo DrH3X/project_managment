@@ -84,9 +84,13 @@ export default function ProjectsPage() {
       setToDelete(null);
     } catch (err) {
       const e = err as ApiError;
+      const desc =
+        e.code === "PROJECT_HAS_TASKS"
+          ? "Ce projet possède encore des tâches et ne peut pas être supprimé. Supprimez d'abord ses tâches."
+          : e.message;
       toast({
         title: "Suppression impossible",
-        description: e.message,
+        description: desc,
         variant: "destructive",
       });
     } finally {

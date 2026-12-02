@@ -49,6 +49,25 @@ const projectIdParamsSchema = z.object({
   projectId: z.string().regex(objectIdRegex, 'Identifiant projet invalide'),
 });
 
+/**
+ * Filtres combinables de la liste des tâches (sprint 3).
+ * Tous les champs sont optionnels. `search` est une recherche partielle,
+ * insensible à la casse, sur le titre.
+ */
+const taskListQuerySchema = z.object({
+  search: z.string().trim().optional(),
+  projectId: z.string().regex(objectIdRegex, 'Identifiant projet invalide').optional(),
+  employeId: z.string().regex(objectIdRegex, 'Identifiant employé invalide').optional(),
+  statut: statusEnum.optional(),
+  priorite: priorityEnum.optional(),
+  dateLimiteAvant: z.coerce.date().optional(),
+  dateLimiteApres: z.coerce.date().optional(),
+  sort: z.enum(['titre', 'dateLimite', 'priorite', 'statut']).optional(),
+  order: z.enum(['asc', 'desc']).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 module.exports = {
   createTaskBodySchema,
   updateTaskBodySchema,
@@ -56,6 +75,7 @@ module.exports = {
   statusBodySchema,
   priorityBodySchema,
   projectIdParamsSchema,
+  taskListQuerySchema,
   statusEnum,
   priorityEnum,
 };

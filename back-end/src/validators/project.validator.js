@@ -22,7 +22,15 @@ const updateProjectBodySchema = z
     message: 'Au moins un champ doit être fourni',
   });
 
+/**
+ * Filtre optionnel de la liste des projets (sprint 3).
+ */
+const projectListQuerySchema = z.object({
+  statut: z.enum(['NON_COMMENCE', 'EN_COURS', 'TERMINE']).optional(),
+});
+
 module.exports = {
   createProjectBodySchema,
   updateProjectBodySchema,
+  projectListQuerySchema,
 };

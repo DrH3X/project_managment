@@ -78,6 +78,7 @@ npm run lint
 - `docs/api/sprint-0.md` — contrat détaillé du sprint 0 (fondations, authentification, utilisateurs).
 - `docs/api/sprint-1.md` — contrat détaillé du sprint 1 (gestion des projets).
 - `docs/api/sprint-2.md` — contrat détaillé du sprint 2 (gestion des tâches, affectation, règles de suppression).
+- `docs/api/sprint-3.md` — contrat détaillé du sprint 3 (recherche, filtrage, tri, statut des projets).
 
 ## Variables d'environnement
 
@@ -95,3 +96,4 @@ npm run lint
 - **Sprint 0 ✅** — Fondations, authentification, utilisateurs, employés.
 - **Sprint 1 ✅** — Gestion des projets (CRUD, unicité du nom insensible à la casse, visibilité par rôle, statut non modifiable).
 - **Sprint 2 ✅** — Gestion des tâches, affectation, statut/priorité, règles de suppression (projet/employé), visibilité des projets pour les employés.
+- **Sprint 3 ✅** — Recherche, filtrage, tri et pagination des tâches ; statut du projet calculé automatiquement ; avancement des projets.

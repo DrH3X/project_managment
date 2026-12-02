@@ -11,9 +11,14 @@ const listTasksInProject = asyncHandler(async (req, res) => {
   res.status(200).json({ data: tasks });
 });
 
+const listAll = asyncHandler(async (req, res) => {
+  const result = await taskService.listAll(req.user, req.query);
+  res.status(200).json(result);
+});
+
 const listMine = asyncHandler(async (req, res) => {
-  const tasks = await taskService.listMine(req.user);
-  res.status(200).json({ data: tasks });
+  const result = await taskService.listMine(req.user, req.query);
+  res.status(200).json(result);
 });
 
 const getTask = asyncHandler(async (req, res) => {
@@ -49,6 +54,7 @@ const updatePriority = asyncHandler(async (req, res) => {
 module.exports = {
   createTaskInProject,
   listTasksInProject,
+  listAll,
   listMine,
   getTask,
   updateTask,

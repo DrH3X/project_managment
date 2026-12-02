@@ -8,6 +8,7 @@ const {
   assignBodySchema,
   statusBodySchema,
   priorityBodySchema,
+  taskListQuerySchema,
 } = require('../validators/task.validator');
 const taskController = require('../controllers/task.controller');
 
@@ -15,8 +16,11 @@ const taskController = require('../controllers/task.controller');
 // Le contrôle d'accès (propriétaire / employé assigné) est appliqué dans le service.
 router.use(authenticate);
 
+// Liste paginée/filtrée/triée (sprint 3).
+router.get('/', validate(taskListQuerySchema, 'query'), taskController.listAll);
+
 // IMPORTANT : /mine doit être déclaré AVANT /:id pour ne pas être capturé.
-router.get('/mine', taskController.listMine);
+router.get('/mine', validate(taskListQuerySchema, 'query'), taskController.listMine);
 
 router.get('/:id', validate(idParamsSchema, 'params'), taskController.getTask);
 router.put(

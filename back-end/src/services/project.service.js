@@ -24,7 +24,6 @@ function toValidDate(value) {
 
 const projectService = {
   async createProject(user, data) {
-    // Seul un chef de projet peut créer un projet.
     if (user.role !== 'CHEF_PROJET') {
       throw new ApiError(403, 'FORBIDDEN', 'Seul un chef de projet peut créer un projet', []);
     }
@@ -34,7 +33,6 @@ const projectService = {
     if (!debut || !fin) {
       throw new ApiError(400, 'VALIDATION_ERROR', 'Dates invalides', []);
     }
-    // Règle métier : date de fin >= date de début (422).
     if (fin < debut) {
       throw new ApiError(
         422,
@@ -44,7 +42,6 @@ const projectService = {
       );
     }
 
-    // Unicité du nom, insensible à la casse (409 PROJECT_NAME_TAKEN).
     const exists = await projectRepository.nameExists(data.nom);
     if (exists) {
       throw new ApiError(409, 'PROJECT_NAME_TAKEN', 'Ce nom de projet est déjà utilisé', []);
@@ -55,26 +52,46 @@ const projectService = {
       description: data.description ?? '',
       dateDebut: debut,
       dateFin: fin,
-      statut: 'NON_COMMENCE', // Statut initial forcé, non modifiable par l'API.
+      statut: 'NON_COMMENCE', // Statut initial forcé, recalculé automatiquement (sprint 3).
       chefProjet: user.id,
     });
     return serializeProject(project);
   },
 
-  async listProjects(user) {
+  /**
+   * Liste les projets selon la visibilité par rôle, avec filtre optionnel
+   * par statut (sprint 3) et avancement résumé de chaque projet.
+   */
+  async listProjects(user, query = {}) {
     let projects;
     if (user.role === 'ADMIN') {
-      projects = await projectRepository.findAll();
+      projects = await projectRepository.findAll(query.statut ? { statut: query.statut } : {});
     } else if (user.role === 'CHEF_PROJET') {
-      projects = await projectRepository.findAll({ chefProjet: user.id });
+      const f = { chefProjet: user.id };
+      if (query.statut) f.statut = query.statut;
+      projects = await projectRepository.findAll(f);
     } else {
       // EMPLOYE : projets auxquels il participe (via les tâches qui lui sont assignées).
       const projectIds = await taskRepository.findProjectIdsByEmployee(user.id);
-      projects = projectIds.length
-        ? await projectRepository.findAll({ _id: { $in: projectIds } })
-        : [];
+      if (projectIds.length === 0) return [];
+      const f = { _id: { $in: projectIds } };
+      if (query.statut) f.statut = query.statut;
+      projects = await projectRepository.findAll(f);
     }
-    return projects.map(serializeProject);
+
+    // Avancement résumé de chaque projet (batch pour éviter N+1).
+    const ids = projects.map((p) => p._id);
+    const progressRows = ids.length ? await taskRepository.progressByProjectIds(ids) : [];
+    const progressMap = {};
+    progressRows.forEach((r) => {
+      progressMap[String(r._id)] = r;
+    });
+
+    return projects.map((p) => {
+      const serialized = serializeProject(p);
+      serialized.avancement = this._summarizeProgress(progressMap[String(p._id)]);
+      return serialized;
+    });
   },
 
   async getProject(user, id) {
@@ -84,6 +101,30 @@ const projectService = {
     }
     await this._checkVisibility(user, project);
     return serializeProject(project);
+  },
+
+  /**
+   * GET /api/projects/:id/progress (sprint 3) : nombre total de tâches,
+   * répartition par statut, pourcentage de tâches terminées.
+   */
+  async getProjectProgress(user, id) {
+    const project = await projectRepository.findById(id);
+    if (!project) {
+      throw new ApiError(404, 'PROJECT_NOT_FOUND', 'Projet introuvable', []);
+    }
+    await this._checkVisibility(user, project);
+    const counts = await taskRepository.countByStatut(project._id);
+    const total = counts.total;
+    const pourcentage = total > 0 ? Math.round((counts.terminee / total) * 100) : 0;
+    return {
+      total,
+      parStatut: {
+        NON_COMMENCEE: counts.nonCommencee,
+        EN_COURS: counts.enCours,
+        TERMINEE: counts.terminee,
+      },
+      pourcentageTerminees: pourcentage,
+    };
   },
 
   async updateProject(user, id, data) {
@@ -107,7 +148,6 @@ const projectService = {
       update.description = data.description;
     }
 
-    // Revalidation de la cohérence des dates si l'une d'elles change.
     const debut = data.dateDebut !== undefined ? toValidDate(data.dateDebut) : project.dateDebut;
     const fin = data.dateFin !== undefined ? toValidDate(data.dateFin) : project.dateFin;
     if (!debut || !fin) {
@@ -124,7 +164,7 @@ const projectService = {
     if (data.dateDebut !== undefined) update.dateDebut = debut;
     if (data.dateFin !== undefined) update.dateFin = fin;
 
-    // Le statut n'est jamais modifié par cette route.
+    // Le statut n'est jamais modifié par cette route (calculé automatiquement).
     const updated = await projectRepository.findByIdAndUpdate(id, update);
     return serializeProject(updated);
   },
@@ -151,12 +191,34 @@ const projectService = {
     await projectRepository.findByIdAndDelete(id);
   },
 
+  // ------------------------------------------------------------------
+  // Helpers
+  // ------------------------------------------------------------------
+
   /**
-   * Visibilité en consultation :
-   * - ADMIN : tous les projets.
-   * - CHEF_PROJET : ses projets seulement.
-   * - EMPLOYE : projets auxquels il participe (au moins une tâche assignée).
+   * Avancement résumé d'un projet à partir d'une ligne d'agrégation.
    */
+  _summarizeProgress(row) {
+    if (!row) {
+      return {
+        total: 0,
+        nonCommencee: 0,
+        enCours: 0,
+        terminee: 0,
+        pourcentageTerminees: 0,
+      };
+    }
+    const total = row.total || 0;
+    const terminee = row.terminee || 0;
+    return {
+      total,
+      nonCommencee: row.nonCommencee || 0,
+      enCours: row.enCours || 0,
+      terminee,
+      pourcentageTerminees: total > 0 ? Math.round((terminee / total) * 100) : 0,
+    };
+  },
+
   async _checkVisibility(user, project) {
     if (user.role === 'ADMIN') return;
     if (user.role === 'CHEF_PROJET') {
@@ -172,10 +234,6 @@ const projectService = {
     }
   },
 
-  /**
-   * Modification / suppression : réservées au chef de projet propriétaire.
-   * ADMIN consulte seulement.
-   */
   _checkOwner(user, project) {
     if (user.role !== 'CHEF_PROJET' || String(project.chefProjet) !== String(user.id)) {
       throw new ApiError(

@@ -5,6 +5,7 @@ const { validate } = require('../middlewares/validate.middleware');
 const {
   createProjectBodySchema,
   updateProjectBodySchema,
+  projectListQuerySchema,
 } = require('../validators/project.validator');
 const { idParamsSchema } = require('../validators/common.validator');
 const {
@@ -15,13 +16,22 @@ const projectController = require('../controllers/project.controller');
 const taskController = require('../controllers/task.controller');
 
 // Toutes les routes projets nécessitent une authentification.
-// Le contrôle d'accès par rôle (création CHEF_PROJET, visibilité, propriétaire)
-// est appliqué dans le service.
 router.use(authenticate);
 
 // CRUD projet.
 router.post('/', validate(createProjectBodySchema, 'body'), projectController.createProject);
-router.get('/', projectController.listProjects);
+router.get(
+  '/',
+  validate(projectListQuerySchema, 'query'),
+  projectController.listProjects
+);
+// /:id/progress déclaré AVANT /:id pour ne pas être capturé par /:id
+// (en pratique /:id ne matche qu'un segment, mais on garde l'ordre défensif).
+router.get(
+  '/:id/progress',
+  validate(idParamsSchema, 'params'),
+  projectController.getProjectProgress
+);
 router.get('/:id', validate(idParamsSchema, 'params'), projectController.getProject);
 router.put(
   '/:id',

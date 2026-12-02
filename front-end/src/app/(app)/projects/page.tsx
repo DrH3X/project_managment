@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { listProjects, deleteProject } from "@/api/projects";
-import type { ApiError, Project } from "@/types";
+import type { ApiError, Project, ProjectStatus } from "@/types";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { formatDate } from "@/lib/format";
+import { formatDate, projectStatusLabel } from "@/lib/format";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -25,7 +25,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,10 +49,29 @@ import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { Plus, Pencil, Trash2, FolderKanban, Eye } from "lucide-react";
 
+const STATUTS: ProjectStatus[] = ["NON_COMMENCE", "EN_COURS", "TERMINE"];
+
 export default function ProjectsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-6xl space-y-6">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      }
+    >
+      <ProjectsContent />
+    </Suspense>
+  );
+}
+
+function ProjectsContent() {
   const { user } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const statutFilter = (searchParams.get("statut") as ProjectStatus | null) ?? undefined;
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,18 +85,25 @@ export default function ProjectsPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await listProjects();
+      const data = await listProjects(statutFilter);
       setProjects(data);
     } catch (err) {
       setError(err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [statutFilter]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  function updateStatutFilter(value: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value === "__all__") params.delete("statut");
+    else params.set("statut", value);
+    router.push(params.toString() ? `?${params.toString()}` : "?");
+  }
 
   async function confirmDelete() {
     if (!toDelete) return;
@@ -121,12 +155,33 @@ export default function ProjectsPage() {
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Liste des projets</CardTitle>
-          <CardDescription>
-            {loading
-              ? "Chargement…"
-              : `${projects.length} projet${projects.length > 1 ? "s" : ""}`}
-          </CardDescription>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle className="text-base">Liste des projets</CardTitle>
+              <CardDescription>
+                {loading
+                  ? "Chargement…"
+                  : `${projects.length} projet${projects.length > 1 ? "s" : ""}`}
+              </CardDescription>
+            </div>
+            {/* Sprint 3 : filtre par statut (sync URL). */}
+            <Select
+              value={statutFilter ?? "__all__"}
+              onValueChange={updateStatutFilter}
+            >
+              <SelectTrigger className="w-full sm:w-52" aria-label="Filtrer par statut">
+                <SelectValue placeholder="Tous les statuts" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">Tous les statuts</SelectItem>
+                {STATUTS.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {projectStatusLabel(s)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -170,6 +225,9 @@ export default function ProjectsPage() {
                       Date de fin
                     </TableHead>
                     <TableHead>Statut</TableHead>
+                    <TableHead className="hidden lg:table-cell">
+                      Avancement
+                    </TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -199,6 +257,24 @@ export default function ProjectsPage() {
                         </TableCell>
                         <TableCell>
                           <ProjectStatusBadge status={p.statut} />
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">
+                          {p.avancement && p.avancement.total > 0 ? (
+                            <div className="w-32 space-y-1">
+                              <Progress
+                                value={p.avancement.pourcentageTerminees}
+                                className="h-2"
+                              />
+                              <p className="text-xs text-muted-foreground">
+                                {p.avancement.pourcentageTerminees}% —{" "}
+                                {p.avancement.terminee}/{p.avancement.total} tâches
+                              </p>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              Aucune tâche
+                            </span>
+                          )}
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">

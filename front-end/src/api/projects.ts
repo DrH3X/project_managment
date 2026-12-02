@@ -3,7 +3,9 @@ import type {
   CreateProjectPayload,
   Project,
   ProjectListResponse,
+  ProjectProgressResponse,
   ProjectResponse,
+  ProjectStatus,
   UpdateProjectPayload,
 } from "@/types";
 
@@ -11,11 +13,26 @@ import type {
  * GET /api/projects — Liste les projets selon la visibilité par rôle.
  * - ADMIN : tous les projets.
  * - CHEF_PROJET : ses projets seulement.
- * - EMPLOYE : projets auxquels il participe (liste vide au sprint 1).
+ * - EMPLOYE : projets auxquels il participe.
+ * Sprint 3 : filtre optionnel par statut + avancement résumé par projet.
  */
-export async function listProjects(): Promise<Project[]> {
-  const { data } = await apiClient.get<ProjectListResponse>("/projects");
+export async function listProjects(statut?: ProjectStatus): Promise<Project[]> {
+  const { data } = await apiClient.get<ProjectListResponse>("/projects", {
+    params: statut ? { statut } : undefined,
+  });
   return data.data;
+}
+
+/**
+ * GET /api/projects/:id/progress — Avancement d'un projet (Sprint 3).
+ */
+export async function getProjectProgress(
+  id: string,
+): Promise<ProjectProgressResponse["progress"]> {
+  const { data } = await apiClient.get<ProjectProgressResponse>(
+    `/projects/${id}/progress`,
+  );
+  return data.progress;
 }
 
 /**

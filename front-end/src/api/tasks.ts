@@ -3,12 +3,54 @@ import type {
   AssignTaskPayload,
   CreateTaskPayload,
   Task,
+  TaskListQuery,
   TaskListResponse,
+  TaskPageResponse,
   TaskResponse,
   UpdateTaskPayload,
   UpdateTaskPriorityPayload,
   UpdateTaskStatusPayload,
 } from "@/types";
+
+/**
+ * Construit les paramètres de requête URL à partir d'un TaskListQuery,
+ * en omettant les valeurs vides/non définies.
+ */
+function toParams(query: TaskListQuery): Record<string, string> {
+  const params: Record<string, string> = {};
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null || value === "") continue;
+    params[key] = String(value);
+  }
+  return params;
+}
+
+/**
+ * GET /api/tasks — Liste paginée, filtrable et triable des tâches (Sprint 3).
+ * La visibilité par rôle s'applique (ADMIN = toutes, CHEF_PROJET = ses projets,
+ * EMPLOYE = ses tâches assignées).
+ */
+export async function listTasks(
+  query: TaskListQuery = {},
+): Promise<TaskPageResponse> {
+  const { data } = await apiClient.get<TaskPageResponse>("/tasks", {
+    params: toParams(query),
+  });
+  return data;
+}
+
+/**
+ * GET /api/tasks/mine — Tâches de l'utilisateur connecté (Sprint 3 : paginé).
+ * Accepte les mêmes filtres/tri/pagination que GET /api/tasks.
+ */
+export async function listMyTasks(
+  query: TaskListQuery = {},
+): Promise<TaskPageResponse> {
+  const { data } = await apiClient.get<TaskPageResponse>("/tasks/mine", {
+    params: toParams(query),
+  });
+  return data;
+}
 
 /**
  * GET /api/projects/:projectId/tasks — Liste les tâches d'un projet
@@ -18,14 +60,6 @@ export async function listProjectTasks(projectId: string): Promise<Task[]> {
   const { data } = await apiClient.get<TaskListResponse>(
     `/projects/${projectId}/tasks`,
   );
-  return data.data;
-}
-
-/**
- * GET /api/tasks/mine — Renvoie les tâches de l'utilisateur connecté.
- */
-export async function listMyTasks(): Promise<Task[]> {
-  const { data } = await apiClient.get<TaskListResponse>("/tasks/mine");
   return data.data;
 }
 

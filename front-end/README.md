@@ -124,7 +124,22 @@ npm run build
 | Liste des tâches (dans le détail projet) | `/projects/:id` | tous (visibilité par rôle) | Tableau des tâches (titre, statut, priorité, date limite, employé). Chef propriétaire : créer/modifier/supprimer + Selects inline (statut, priorité, affectation). Employé : ses tâches assignées, statut seulement. Admin : lecture seule. |
 | Création de tâche | `/projects/:id/tasks/new` | CHEF_PROJET propriétaire | Formulaire (titre, description, priorité, date limite limitée aux dates du projet). Erreur `DEADLINE_OUT_OF_PROJECT` sous le champ. |
 | Modification de tâche | `/projects/:id/tasks/:taskId/edit` | CHEF_PROJET propriétaire | Formulaire pré-rempli (titre, description, priorité, date limite). Le statut et l'affectation se gèrent depuis la liste. |
-| Mes tâches | `/my-tasks` | EMPLOYE | Liste des tâches assignées avec le nom du projet. Seul le statut est modifiable (Select inline). |
+| Mes tâches | `/my-tasks` | EMPLOYE | Liste des tâches assignées avec recherche, filtres, tri, pagination (sync URL). Seul le statut est modifiable (Select inline). |
+
+### Sprint 3 — Recherche, filtrage, tri et statut des projets
+
+| Écran | Route | Rôles | Description |
+|-------|-------|-------|-------------|
+| Liste des tâches | `/tasks` | ADMIN, CHEF_PROJET | Recherche par titre (debounce), filtres combinables (projet, employé, statut, priorité, dates limite), tri par colonne (sémantique pour priorité/statut), pagination. Filtres/tri/page conservés dans l'URL. |
+| Mes tâches (mis à jour) | `/my-tasks` | EMPLOYE | Mêmes outils de recherche/filtre/tri/pagination que `/tasks`, avec sync URL. |
+| Liste des projets (mise à jour) | `/projects` | tous | Filtre par statut (sync URL), badges de statut calculé, barre d'avancement par projet (% et nb tâches terminées/total). |
+| Détail d'un projet (mis à jour) | `/projects/:id` | tous | Section « Avancement du projet » : barre de progression, répartition des tâches par statut, pourcentage terminé (`GET /api/projects/:id/progress`). |
+
+### Sprint 4 — Tableau de bord et finalisation
+
+| Écran | Route | Rôles | Description |
+|-------|-------|-------|-------------|
+| Tableau de bord (statistiques) | `/stats` | ADMIN | 7 cartes de chiffres (projets, tâches, terminées, en cours, non commencées, en retard, projets terminés), graphique circulaire des statuts et histogramme des priorités (Recharts). |
 
 ## Fonctionnalités clés
 
@@ -134,7 +149,8 @@ npm run build
 - **Garde de rôle côté client** (`AuthGuard`) : le jeton étant dans `localStorage`,
   la protection se fait côté client (redirection `/login` ou `/forbidden`).
 - **Navigation adaptée au rôle** : tous voient « Tableau de bord » et « Projets » ;
-  l'ADMIN voit aussi « Utilisateurs » et « Employés ».
+  l'ADMIN et le CHEF_PROJET voient « Tâches » ; l'EMPLOYE voit « Mes tâches » ;
+  l'ADMIN voit aussi « Statistiques », « Utilisateurs » et « Employés ».
 - **Gestion des projets** :
   - Visibilité par rôle : ADMIN voit tous les projets, CHEF_PROJET voit les siens,
     EMPLOYE voit ceux auxquels il participe (liste vide au sprint 1).
@@ -255,7 +271,39 @@ src/
 27. **Connexion admin** → tenter de supprimer un employé ayant des tâches
     actives → erreur « Cet employé possède encore des tâches non terminées ».
 
+### Sprint 3 — Recherche, filtrage, tri et statut des projets
+28. **Connexion chef** → « Tâches » → la page affiche toutes les tâches avec une
+    barre de recherche, un panneau de filtres et un tableau triable.
+29. Saisir un titre dans la recherche → la liste se filtre après un court délai
+    (debounce). L'URL contient `?search=…`.
+30. Combiner plusieurs filtres (projet + statut + priorité) → la liste se
+    réduit. Cliquer « Réinitialiser » → tous les filtres sont effacés.
+31. Cliquer sur un en-tête de colonne (Titre, Statut, Priorité, Date limite)
+    → le tri change (ascendant, puis descendant, puis défaut). L'URL contient
+    `?sort=…&order=…`.
+32. Naviguer de page en page → l'URL contient `?page=…`. Recharger la page →
+    la vue est conservée.
+33. **Page « Projets »** → filtrer par statut (Select). Chaque projet affiche
+    une barre d'avancement (% et nb tâches terminées/total).
+34. Cliquer sur un projet → la section « Avancement du projet » affiche la
+    répartition par statut et le pourcentage terminé.
+35. Changer le statut d'une tâche (depuis le détail projet ou « Mes tâches »)
+    → le statut du projet est recalculé automatiquement (badge mis à jour).
+36. **Connexion employé** → « Mes tâches » → mêmes outils de recherche/filtre/
+    tri/pagination que la page Tâches.
+
+### Sprint 4 — Tableau de bord et finalisation
+37. **Connexion admin** → « Statistiques » → la page affiche 7 cartes de chiffres
+    (projets, tâches, terminées, en cours, non commencées, en retard, projets
+    terminés).
+38. Le graphique circulaire affiche la répartition des tâches par statut.
+39. L'histogramme affiche la répartition des tâches par priorité.
+40. **Connexion chef/employé** → saisir `/stats` → redirection vers `/forbidden`
+    (accès réservé à l'ADMIN).
+41. Le build de production (`npm run build`) réussit sans erreur.
+
 ## Points bloquants
 
-Aucun point bloquant. Les contrats d'API Sprint 0, Sprint 1 et Sprint 2 sont
-complets et tous les endpoints sont implémentés côté front-end.
+Aucun point bloquant. Les contrats d'API Sprint 0, Sprint 1, Sprint 2, Sprint 3
+et Sprint 4 sont complets et tous les endpoints sont implémentés côté front-end.
+Le projet est terminé : toutes les fonctionnalités de l'étude de cas sont couvertes.

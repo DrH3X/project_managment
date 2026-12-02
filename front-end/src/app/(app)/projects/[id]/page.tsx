@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { getProject, deleteProject } from "@/api/projects";
-import type { ApiError, Project } from "@/types";
+import { getProject, deleteProject, getProjectProgress } from "@/api/projects";
+import type { ApiError, Project, ProjectProgressResponse } from "@/types";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, taskStatusLabel } from "@/lib/format";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
 import { ProjectStatusBadge } from "@/components/ProjectStatusBadge";
 import { ProjectTaskList } from "@/components/ProjectTaskList";
 import { ErrorState } from "@/components/ErrorState";
@@ -49,6 +50,7 @@ export default function ProjectDetailPage() {
   const { toast } = useToast();
 
   const [project, setProject] = useState<Project | null>(null);
+  const [progress, setProgress] = useState<ProjectProgressResponse["progress"] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -60,6 +62,13 @@ export default function ProjectDetailPage() {
     try {
       const p = await getProject(id);
       setProject(p);
+      // Sprint 3 : avancement du projet.
+      try {
+        const prog = await getProjectProgress(id);
+        setProgress(prog);
+      } catch {
+        setProgress(null);
+      }
     } catch (err) {
       setError(err);
     } finally {
@@ -249,6 +258,52 @@ export default function ProjectDetailPage() {
           </dl>
         </CardContent>
       </Card>
+
+      {/* Sprint 3 : avancement du projet (répartition par statut + % terminé). */}
+      {progress ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Avancement du projet</CardTitle>
+            <CardDescription>
+              {progress.total} tâche{progress.total > 1 ? "s" : ""} au total —{" "}
+              {progress.pourcentageTerminees}% terminée
+              {progress.pourcentageTerminees > 1 ? "s" : ""}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Progress
+              value={progress.pourcentageTerminees}
+              className="h-3"
+            />
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-border p-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Non commencées
+                </p>
+                <p className="mt-1 text-2xl font-bold text-slate-600 dark:text-slate-300">
+                  {progress.parStatut.NON_COMMENCEE}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border p-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  En cours
+                </p>
+                <p className="mt-1 text-2xl font-bold text-blue-600 dark:text-blue-300">
+                  {progress.parStatut.EN_COURS}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border p-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Terminées
+                </p>
+                <p className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-300">
+                  {progress.parStatut.TERMINEE}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {/* Sprint 2 : liste des tâches du projet. */}
       {user ? (

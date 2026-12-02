@@ -15,6 +15,7 @@ import {
   UserCheck,
   FolderKanban,
   ListChecks,
+  BarChart3,
 } from "lucide-react";
 
 /**
@@ -88,6 +89,32 @@ export default function DashboardPage() {
                 className="text-sm font-medium text-primary hover:underline"
               >
                 Accéder à la gestion des utilisateurs →
+              </Link>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {user.role === "ADMIN" ? (
+          <Card className="transition-shadow hover:shadow-md">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                  <BarChart3 className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <CardTitle className="text-base">Statistiques</CardTitle>
+                  <CardDescription className="text-xs">
+                    Tableau de bord global de l'entreprise
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Link
+                href="/stats"
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                Accéder aux statistiques →
               </Link>
             </CardContent>
           </Card>

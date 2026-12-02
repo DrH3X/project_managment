@@ -101,6 +101,30 @@ export interface Project {
   chefProjet: string;
   createdAt: string;
   updatedAt: string;
+  /** Avancement résumé (Sprint 3, présent dans GET /api/projects). */
+  avancement?: ProjectAvancement;
+}
+
+/** Avancement résumé d'un projet (Sprint 3). */
+export interface ProjectAvancement {
+  total: number;
+  nonCommencee: number;
+  enCours: number;
+  terminee: number;
+  pourcentageTerminees: number;
+}
+
+/** Réponse de GET /api/projects/:id/progress (Sprint 3). */
+export interface ProjectProgressResponse {
+  progress: {
+    total: number;
+    parStatut: {
+      NON_COMMENCEE: number;
+      EN_COURS: number;
+      TERMINEE: number;
+    };
+    pourcentageTerminees: number;
+  };
 }
 
 /** Réponse de GET /api/projects. */
@@ -191,4 +215,55 @@ export interface UpdateTaskStatusPayload {
 export interface UpdateTaskPriorityPayload {
   priorite: TaskPriorite;
 }
+
+// --- Sprint 3 : recherche, filtres, tri, pagination ------------------------
+
+/** Réponse paginée de GET /api/tasks et GET /api/tasks/mine (Sprint 3). */
+export interface TaskPageResponse {
+  data: Task[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
+/** Paramètres de requête de GET /api/tasks et GET /api/tasks/mine. */
+export interface TaskListQuery {
+  search?: string;
+  projectId?: string;
+  employeId?: string;
+  statut?: TaskStatut;
+  priorite?: TaskPriorite;
+  dateLimiteAvant?: string;
+  dateLimiteApres?: string;
+  sort?: "titre" | "dateLimite" | "priorite" | "statut";
+  order?: "asc" | "desc";
+  page?: number;
+  limit?: number;
+}
+
+// --- Sprint 4 : tableau de bord -------------------------------------------
+
+/** Réponse de GET /api/dashboard/stats (ADMIN). */
+export interface DashboardStatsResponse {
+  stats: {
+    nbProjets: number;
+    nbTaches: number;
+    nbTachesTerminees: number;
+    nbTachesEnCours: number;
+    nbTachesNonCommencees: number;
+    nbTachesEnRetard: number;
+    nbProjetsTermines: number;
+    repartitionStatuts: {
+      NON_COMMENCEE: number;
+      EN_COURS: number;
+      TERMINEE: number;
+    };
+    repartitionPriorites: {
+      FAIBLE: number;
+      MOYENNE: number;
+      HAUTE: number;
+    };
+  };
+}
+
 

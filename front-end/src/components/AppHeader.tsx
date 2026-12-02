@@ -15,6 +15,7 @@ import {
   UserCheck,
   FolderKanban,
   ListChecks,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -151,6 +152,16 @@ export function AppNav({
     },
   ];
 
+  // Sprint 3 : « Tâches » pour l'ADMIN et le CHEF_PROJET (liste globale avec
+  // recherche/filtres). L'employé a « Mes tâches » à la place.
+  if (user.role === "ADMIN" || user.role === "CHEF_PROJET") {
+    items.push({
+      href: "/tasks",
+      label: "Tâches",
+      icon: <ListChecks className="h-4 w-4" aria-hidden="true" />,
+    });
+  }
+
   // Sprint 2 : « Mes tâches » pour l'employé.
   if (user.role === "EMPLOYE") {
     items.push({
@@ -162,6 +173,11 @@ export function AppNav({
 
   if (user.role === "ADMIN") {
     items.push(
+      {
+        href: "/stats",
+        label: "Statistiques",
+        icon: <BarChart3 className="h-4 w-4" aria-hidden="true" />,
+      },
       {
         href: "/users",
         label: "Utilisateurs",

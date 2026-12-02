@@ -12,13 +12,13 @@ function uniqueName(prefix = 'Projet') {
  * `chefProjet` est obligatoire (passé dans overrides).
  */
 async function createProject(overrides = {}) {
-  const { nom, description, dateDebut, dateFin, chefProjet } = overrides;
+  const { nom, description, dateDebut, dateFin, statut, chefProjet } = overrides;
   return Project.create({
     nom: nom ?? uniqueName(),
     description: description ?? '',
     dateDebut: dateDebut ?? new Date('2025-01-01'),
     dateFin: dateFin ?? new Date('2025-12-31'),
-    statut: 'NON_COMMENCE',
+    statut: statut ?? 'NON_COMMENCE',
     chefProjet,
   });
 }

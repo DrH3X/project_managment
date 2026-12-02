@@ -45,9 +45,14 @@ const taskSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Index sur les champs de référence (visibilité, comptages, suppressions).
+// Index sur les champs de référence (visibilité, comptages, suppressions)
+// et de recherche/filtrage (sprint 4).
 taskSchema.index({ projet: 1 });
 taskSchema.index({ employe: 1 });
+taskSchema.index({ titre: 'text' }); // recherche partielle par titre
+taskSchema.index({ statut: 1 });
+taskSchema.index({ priorite: 1 });
+taskSchema.index({ dateLimite: 1 });
 
 module.exports = mongoose.model('Task', taskSchema);
 module.exports.TASK_STATUSES = TASK_STATUSES;

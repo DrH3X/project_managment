@@ -27,9 +27,12 @@ back-end/
 │   ├── controllers/           # Contrôleurs HTTP
 │   ├── routes/                # Définition des routes API
 │   └── utils/                 # ApiError, asyncHandler, serializers
-├── scripts/seed.js            # Données de départ
+├── scripts/seed.js            # Données de départ (utilisateurs)
+├── scripts/seed-demo.js      # Données de démonstration (projets + tâches)
 ├── tests/                     # Tests Jest + Supertest
-├── docs/api/                  # Contrats d'API par sprint
+├── docs/api/                  # Contrats d'API par sprint + README final
+├── Dockerfile                # Conteneurisation (sprint 4)
+├── docker-compose.yml        # API + MongoDB
 ├── .env.example
 ├── eslint.config.js
 └── jest.config.js
@@ -46,10 +49,12 @@ npm install
 ## Données de départ
 
 ```bash
-npm run seed
+npm run seed          # utilisateurs uniquement (admin, chef, 2 employés)
+# ou
+npm run seed:demo     # utilisateurs + projets + tâches (jeu de démonstration complet)
 ```
 
-Crée : 1 administrateur, 1 chef de projet, 2 employés (voir `docs/api/sprint-0.md`).
+Comptes : voir `docs/api/README.md`.
 
 ## Lancement
 
@@ -75,10 +80,20 @@ npm run lint
 
 ## Documentation API
 
+- `docs/api/README.md` — **documentation finale** : tous les endpoints, matrice des droits, codes d'erreur, règles métier.
 - `docs/api/sprint-0.md` — contrat détaillé du sprint 0 (fondations, authentification, utilisateurs).
 - `docs/api/sprint-1.md` — contrat détaillé du sprint 1 (gestion des projets).
 - `docs/api/sprint-2.md` — contrat détaillé du sprint 2 (gestion des tâches, affectation, règles de suppression).
 - `docs/api/sprint-3.md` — contrat détaillé du sprint 3 (recherche, filtrage, tri, statut des projets).
+- `docs/api/sprint-4.md` — contrat détaillé du sprint 4 (tableau de bord, sécurité, finalisation).
+
+## Docker
+
+```bash
+docker compose up --build   # API sur http://localhost:4000 + MongoDB sur localhost:27017
+```
+
+Variables surchargeables : `JWT_SECRET`, `FRONTEND_URL`.
 
 ## Variables d'environnement
 
@@ -97,3 +112,8 @@ npm run lint
 - **Sprint 1 ✅** — Gestion des projets (CRUD, unicité du nom insensible à la casse, visibilité par rôle, statut non modifiable).
 - **Sprint 2 ✅** — Gestion des tâches, affectation, statut/priorité, règles de suppression (projet/employé), visibilité des projets pour les employés.
 - **Sprint 3 ✅** — Recherche, filtrage, tri et pagination des tâches ; statut du projet calculé automatiquement ; avancement des projets.
+- **Sprint 4 ✅** — Tableau de bord (statistiques), sécurité (helmet, rate-limit, CORS, index), données de démonstration, Docker, documentation finale, tests E2E.
+
+## Sécurité (sprint 4)
+
+- `helmet` (en-têtes HTTP), CORS strict (`FRONTEND_URL`), rate limiting sur `/api/auth/login` (5/15 min), taille des requêtes limitée (1 Mo), mots de passe hachés (bcrypt), JWT (8 h), index MongoDB.

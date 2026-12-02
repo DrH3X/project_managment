@@ -1,0 +1,31 @@
+# docker-compose.yml — API + MongoDB (sprint 4)
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: plateforme-mongo
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+
+  api:
+    build: .
+    container_name: plateforme-api
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    environment:
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/plateforme
+      JWT_SECRET: ${JWT_SECRET:-changez-moi-en-production}
+      JWT_EXPIRES_IN: 8h
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      NODE_ENV: production
+    ports:
+      - '4000:4000'
+
+volumes:
+  mongo-data:
